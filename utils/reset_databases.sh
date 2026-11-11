@@ -9,11 +9,11 @@ set -Eeuo pipefail
 # ================================================================================
 # Reset Disposable Development Databases
 # ================================================================================
-# Because development databases never actually contain actual research data that
-# we NEED to keep around, we don't actually need to migrate whatever existing data
-# is in a database when we make changes. Rather than dealing with constant version
-# conflicts, we can just use this script to rest the database completely (clear
-# any Docker volume instances & remove auto-generated migrations files).
+# Schema changes migrate in place (the app commits its Django migrations), so this
+# is only for starting over with empty databases, or for switching over a database
+# created before the migrations were committed (it has its own private migration
+# history). Deletes both database Docker volumes and any `chat_app` migration
+# files git does not track.
 
 
 # --------------------------------------------------------------------------------
@@ -71,7 +71,7 @@ fi
 echo "This permanently deletes:"
 echo "  - Docker volume: $DB_VOLUME"
 echo "  - Docker volume: $VECTOR_DB_VOLUME"
-echo "  - Generated migrations in: $MIGRATIONS_DIR"
+echo "  - Migration files git does not track in: $MIGRATIONS_DIR"
 echo "It does not delete certificates, session audio, or GCS objects."
 echo
 read -r -p "Type '$CONFIRMATION' to continue: " response
@@ -100,9 +100,10 @@ for volume in "$DB_VOLUME" "$VECTOR_DB_VOLUME"; do
 done
 
 # --------------------------------------------------------------------------------
-# 5) Delete auto-generated migrations
+# 5) Delete migration files git does not track
 # --------------------------------------------------------------------------------
-# Preserve __init__.py and delete only numbered migration modules
-sudo find "$MIGRATIONS_DIR" -maxdepth 1 -type f -name '[0-9]*_*.py' -print -delete
+# Committed migrations stay; files this VM generated before they were committed go
+# (`--others` without `--exclude-standard` also lists the ones `.gitignore` hid)
+git -C "$APP_DIR" ls-files -z --others -- 'backend/chat_app/migrations/[0-9]*_*.py' | (cd "$APP_DIR" && xargs -0 -r sudo rm -v --)
 
 echo "Database reset complete. Run bash deploy.sh when you are ready to redeploy."

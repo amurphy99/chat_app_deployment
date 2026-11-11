@@ -106,11 +106,11 @@ The `rag_vectorstore` Django migration automatically enables the PostgreSQL
 
 
 <!-- -------------------------------------------------------------------------------- -->
-<!-- Walkthrough for Resetting DB (need to do this each time the DB changes...)       -->
+<!-- Walkthrough for Resetting DB (only to start over; schema changes now migrate)    -->
 <!-- -------------------------------------------------------------------------------- -->
 <details closed><summary>Resetting the DB</summary>
 
-Because the current setup does not track `migrations` changes (and the existing data for the site isn't necessary to track yet), reset the volumes every time there is a DB schema change. The reset helper is deliberately separate from `deploy.sh`, requires both a command-line flag and typed confirmation, and deletes only the two database volumes and generated `chat_app` migrations.
+The app commits its Django migrations, so deploying a schema change migrates the existing database and keeps its data; no reset is needed. Reset only to start over with empty databases, or once on a VM whose database was created before the migrations were committed (November 2026). Such a database has its own private migration history; see `backend/README.md` § Database Migrations in the app repository. The reset helper is deliberately separate from `deploy.sh`, requires both a command-line flag and typed confirmation, and deletes only the two database volumes and any `chat_app` migration files git does not track.
 
 Run it from the deployment repository:
 ```bash
