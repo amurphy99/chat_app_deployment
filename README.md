@@ -144,11 +144,13 @@ The backend signs in to Google Cloud with a service-account key file for: ASR/ST
 2. `download_files.sh` downloads that file, and copies it into `v2_benchmarking/backend/credentials/` (git-ignored).
 3. `project_env.sh` writes `GOOGLE_APPLICATION_CREDENTIALS = /app/credentials/<file>` into `backend/.env`. The `backend/` folder is mounted in the container at `/app`, and Google's libraries read that variable by themselves.
 
-### **How to switch keys?**
+### How to switch keys?
 Upload the new key file to `deployment-files/` in the bucket, set `GOOGLE_KEY_FILE` to its file name, and deploy again.
 
-### What the key's service account needs:**
-It depends on the project/repository version, but this is pretty much based around what services we use. By default, all versions of the project need at least a basic key (without any specific roles set for it), which gives most permissions required (speech-to-text v1 and text-to-speech don't need roles). We also need Cloud Storage Bucket access for saving the audio recordings.
+### What permissions does each key's service account need?
+Each key comes from one of the service accounts for our Google Cloud project. The permissions that a service account needs depends on what Google Cloud services the version of the project/repository uses.
+
+By default, all versions of the project need at least a basic key (without any specific roles set for it), which gives most permissions required (speech-to-text v1 and text-to-speech don't need roles). We also need Cloud Storage Bucket access for saving the audio recordings.
 
 For the multilingual avatar study, we need `speech-to-text v2` (which English and German use; Greek doesn't have a supported model there yet). For that we a key for a service account that has the `Cloud Speech Client` role on the project.
 
