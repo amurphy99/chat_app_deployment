@@ -1,4 +1,4 @@
-# Cognibot Speech System Deployment <br> `chat_app_deployment`
+# Cognibot Speech System Deployment <br> // `chat_app_deployment`
 
 Bash scripts for setting up a Linux VM into a fully running instance of the Cognibot chat application. Upload `deploy.sh` and a configured `.env` to the VM and run. The script handles everything from Docker installation and SSL certificate retrieval to cloning the app repo and downloading model files from a GCS bucket. The entry point (`deploy.sh`) installs Git, clones this deployment repository onto the VM, then hands off to `utils/controller.sh`, which orchestrates the remaining setup steps in order.
 
@@ -11,10 +11,17 @@ Bash scripts for setting up a Linux VM into a fully running instance of the Cogn
 # How to deploy
 
 1. Create a local copy of `.env` based on `.env.example` and fill in the fields:
-    - `REPO_BRANCH`: Branch of `v2_benchmarking` to deploy
-    - `DEPLOYMENT_TARGET`: Use `main` when deploying a stable version meant for "production"; use `sandbox` for development versions
-    - `TARGET_PREFIX`: URL prefix for your instance (e.g. `sandbox2` -> `sandbox2.cognibot.org`); if the target is set to `main`, this is ignored (and it just goes to `cognibot.org`)
-    - `SKIP_MODEL_REDOWNLOAD`: Set to `true` on re-runs to skip re-downloading model files that are already staged locally (speeds up re-deployments significantly)
+
+    > | Variable                | Description |
+    > |-------------------------|-------------|
+    > | `REPO_BRANCH`           | Branch of `v2_benchmarking` to deploy |
+    > | `DEPLOYMENT_TARGET`     | Use `main` when deploying a stable version meant for "production"; use `sandbox` for development versions |
+    > | `TARGET_PREFIX`         | *URL prefix for the instance (e.g. `sandbox2` -> `sandbox2.cognibot.org`)                                  |
+    > | `SKIP_MODEL_REDOWNLOAD` | Set to `true` on re-runs to skip re-downloading model files that are already staged locally (speeds up re-deployments significantly) |
+    > | `GOOGLE_KEY_FILE`       | File name of the Google service-account key to use; see "The Google Key" below |
+    >
+    > \*If the target is set to `main`, this is ignored (and it just goes to `cognibot.org`)
+
 2. SSH into the target VM instance
 3. Upload `deploy.sh` and your `.env` to the VM (removing any old copies first)
 4. Run `bash deploy.sh` and you are done (takes a **long** time, can be 35+ minutes)
@@ -60,9 +67,27 @@ chat_app_deployment/
  └── ...
 ```
 
+
+
+
+
+
+
+
+<!-- ================================================================================ -->
+<!-- Miscellaneous Notes                                                              -->
+<!-- ================================================================================ -->
+
+
 <br>
 
 ---
+
+
+
+
+
+
 
 <!-- -------------------------------------------------------------------------------- -->
 <!-- Console Commands                                                                 -->
@@ -102,6 +127,33 @@ sudo docker compose down
 The `rag_vectorstore` Django migration automatically enables the PostgreSQL
 `vector` extension when a new vector database is migrated.
 
+<hr><br>
+</details>
+
+
+<!-- -------------------------------------------------------------------------------- -->
+<!-- The Google Key (how the backend signs in to Google, and how to switch keys)      -->
+<!-- -------------------------------------------------------------------------------- -->
+<details closed><summary>Google Key</summary>
+
+The backend signs in to Google Cloud with a service-account key file for: ASR/STT, TTS, and access to the recordings' Cloud Storage Bucket. Unlike other `.env` variables, this key comes in its own JSON file that is stored in the in the deployment's dedicated Cloud Storage Bucket, and it gets pulled during deployment.
+
+> **NOTE:** No longer uses a static file name because some projects need different permissions than others (changed 2026-12).
+
+1. `GOOGLE_KEY_FILE` in the uploaded `.env` gives the name of the JSON key file in the bucket's `deployment-files/` folder.
+2. `download_files.sh` downloads that file, and copies it into `v2_benchmarking/backend/credentials/` (git-ignored).
+3. `project_env.sh` writes `GOOGLE_APPLICATION_CREDENTIALS = /app/credentials/<file>` into `backend/.env`. The `backend/` folder is mounted in the container at `/app`, and Google's libraries read that variable by themselves.
+
+### **How to switch keys?**
+Upload the new key file to `deployment-files/` in the bucket, set `GOOGLE_KEY_FILE` to its file name, and deploy again.
+
+### What the key's service account needs:**
+It depends on the project/repository version, but this is pretty much based around what services we use. By default, all versions of the project need at least a basic key (without any specific roles set for it), which gives most permissions required (speech-to-text v1 and text-to-speech don't need roles). We also need Cloud Storage Bucket access for saving the audio recordings.
+
+For the multilingual avatar study, we need `speech-to-text v2` (which English and German use; Greek doesn't have a supported model there yet). For that we a key for a service account that has the `Cloud Speech Client` role on the project.
+
+
+<hr><br>
 </details>
 
 
@@ -124,6 +176,7 @@ repository's own `.env` file.
 After redeploying, the `rag_vectorstore` migration enables the PostgreSQL
 `vector` extension automatically before creating any vector columns.
 
+<hr><br>
 </details>
 
 
@@ -135,4 +188,5 @@ After redeploying, the `rag_vectorstore` migration enables the PostgreSQL
 * Maybe combine the two env steps?
 * Didn't realize you could do functions with this stuff... need to add more like I did with the demo data in `download_files.sh`
 
+<hr><br>
 </details>

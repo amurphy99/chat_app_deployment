@@ -72,8 +72,14 @@ SEED_GCS="$DPL_DIR/demo_data"
 SEED_DIR="$REPO_NAME/backend/chat_app/management/seed_data/transcript_data/test_transcripts"
 
 # 4) Credentials
-#    Final location for the Google Speech Key (used for STT & TTS)
-GSK_DIR="$REPO_NAME/backend"
+#    The Google key signs the backend in for STT, TTS, & recording storage. The uploaded
+#    .env names its file in the bucket (checked here, before anything is stopped or built)
+: "${GOOGLE_KEY_FILE:?Set GOOGLE_KEY_FILE in the .env to the file name of the Google key in the bucket}"
+
+#    Where the key is saved in the repo, and that same folder as the backend container
+#    sees it (backend/ is mounted at /app)
+GSK_DIR="$REPO_NAME/backend/credentials"
+GSK_APP_DIR="/app/credentials"
 
 # 5) Misc. 
 #    TODO: I don't remember if the "logs" directory is actually used anywhere...
@@ -111,5 +117,7 @@ echo -e "${INFO_T0}SEED_GCS           = ${SEED_GCS}             ${RESET}"
 echo -e "${INFO_T0}SEED_DIR           = ${SEED_DIR}             ${RESET}"
 
 # Credentials/misc.
+echo -e "${INFO_T0}GOOGLE_KEY_FILE    = ${GOOGLE_KEY_FILE}      ${RESET}"
 echo -e "${INFO_T0}GSK_DIR            = ${GSK_DIR}              ${RESET}"
+echo -e "${INFO_T0}GSK_APP_DIR        = ${GSK_APP_DIR}          ${RESET}"
 echo -e "${INFO_T0}LOG_DIR            = ${LOG_DIR}              ${RESET}"

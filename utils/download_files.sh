@@ -55,18 +55,21 @@ echo -e "${INFO_T0}SKIP_MODEL_REDOWNLOAD = ${SKIP_MODEL_REDOWNLOAD}${RESET}\n"
 mkdir -p "$DPL_DIR" "$MDL_DIR" "$SEED_GCS"
 
 # --------------------------------------------------------------------------------
-# Google Speech-to-Text key (always download)
+# Google key (always download)
 # --------------------------------------------------------------------------------
-# Download from GCS bucket
-echo -e "${INFO_T1}Downloading Google Speech-to-Text key... ${RESET}"
-gsutil cp "$GCS_BUCKET/deployment-files/google-stt-key.json" "$DPL_DIR/"
+# The uploaded .env names which key file to use (GOOGLE_KEY_FILE)
 
-# Copy into the repository
-echo -e "${INFO_T3}  cp -f $DPL_DIR/google-stt-key.json  ->  $GSK_DIR/google-stt-key.json ${RESET}"
-cp -f "$DPL_DIR/google-stt-key.json" "$GSK_DIR/google-stt-key.json"
+# Download from GCS bucket
+echo -e "${INFO_T1}Downloading Google key (${GOOGLE_KEY_FILE})... ${RESET}"
+gsutil cp "$GCS_BUCKET/deployment-files/$GOOGLE_KEY_FILE" "$DPL_DIR/"
+
+# Copy into the repository's credentials folder (git-ignored)
+echo -e "${INFO_T3}  cp -f $DPL_DIR/$GOOGLE_KEY_FILE  ->  $GSK_DIR/$GOOGLE_KEY_FILE ${RESET}"
+mkdir -p "$GSK_DIR"
+cp -f "$DPL_DIR/$GOOGLE_KEY_FILE" "$GSK_DIR/$GOOGLE_KEY_FILE"
 
 # Make the credentials file private automatically
-chmod 600 "$DPL_DIR/google-stt-key.json" "$GSK_DIR/google-stt-key.json"
+chmod 600 "$DPL_DIR/$GOOGLE_KEY_FILE" "$GSK_DIR/$GOOGLE_KEY_FILE"
 
 # --------------------------------------------------------------------------------
 # MiniLM-L6-v2 RAG embedding model

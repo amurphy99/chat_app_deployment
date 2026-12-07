@@ -139,7 +139,7 @@ SEED_TRANSCRIPT_CHAT_DATA = ${SEED_TRANSCRIPT_CHAT_DATA}
 # --------------------------------------------------------------------------------
 # Google Cloud Credentials
 # --------------------------------------------------------------------------------
-GOOGLE_APPLICATION_CREDENTIALS = ${GOOGLE_APPLICATION_CREDENTIALS}
+GOOGLE_APPLICATION_CREDENTIALS = ${GSK_APP_DIR}/${GOOGLE_KEY_FILE}
 GOOGLE_API_KEY                 = ${GOOGLE_API_KEY}
 GOOGLE_GENAI_USE_VERTEXAI      = ${GOOGLE_GENAI_USE_VERTEXAI}
 
