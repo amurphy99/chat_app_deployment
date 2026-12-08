@@ -136,7 +136,7 @@ The `rag_vectorstore` Django migration automatically enables the PostgreSQL
 <!-- -------------------------------------------------------------------------------- -->
 <details closed><summary>Google Key</summary>
 
-The backend signs in to Google Cloud with a service-account key file for: ASR/STT, TTS, and access to the recordings' Cloud Storage Bucket. Unlike other `.env` variables, this key comes in its own JSON file that is stored in the in the deployment's dedicated Cloud Storage Bucket, and it gets pulled during deployment.
+The backend signs in to Google Cloud with a service-account key file for: ASR/STT, TTS, and access to the recordings' Cloud Storage Bucket. Unlike other `.env` variables, this key comes in its own JSON file that is stored in the deployment's dedicated Cloud Storage Bucket, and it gets pulled during deployment.
 
 > **NOTE:** No longer uses a static file name because some projects need different permissions than others (changed 2026-12).
 
@@ -148,11 +148,13 @@ The backend signs in to Google Cloud with a service-account key file for: ASR/ST
 Upload the new key file to `deployment-files/` in the bucket, set `GOOGLE_KEY_FILE` to its file name, and deploy again.
 
 ### What permissions does each key's service account need?
-Each key comes from one of the service accounts for our Google Cloud project. The permissions that a service account needs depends on what Google Cloud services the version of the project/repository uses.
+Each key comes from one of the service accounts for our Google Cloud project. The permissions that a service account needs depend on what Google Cloud services the version of the project/repository uses.
 
 By default, all versions of the project need at least a basic key (without any specific roles set for it), which gives most permissions required (speech-to-text v1 and text-to-speech don't need roles). We also need Cloud Storage Bucket access for saving the audio recordings.
 
-For the multilingual avatar study, we need `speech-to-text v2` (which English and German use; Greek doesn't have a supported model there yet). For that we a key for a service account that has the `Cloud Speech Client` role on the project.
+Google has two speech-to-text APIs, and only v2 needs a role: the `Cloud Speech Client` role (`roles/speech.client`) on the project. Greek always uses v1. English and German use whichever API the app's `STT_LONG_API` setting picks (`backend/chat_app/websocket/harnesses/languages.py`). When it picks v2, `GOOGLE_KEY_FILE` must name a key whose service account has that role, or English and German chats won't recognize any speech.
+
+The app repository's `docs/system-details/technical-overview.md` (in the branch you deploy) lists which API each language uses, and where Google processes its speech.
 
 
 <hr><br>
