@@ -97,29 +97,42 @@ chat_app_deployment/
 <br>
 
 **Check running containers**
-```
+```bash
 sudo docker ps -a
 ```
 
 **Check container logs** (swap `backend` for any of the container names):
-```
+```bash
+# The last 200 lines
 sudo docker logs --tail 200 backend
+
+# The last 15 minutes
+sudo docker logs --since 15m backend
+
+# The last 15 minutes, capped at 200 lines
+sudo docker logs --since 15m --tail 200 backend
+```
+
+To get even more precise, you can use specific timestamp ranges:
+```bash
+# Specific timestamp ranges
+sudo docker logs -t --since 2026-12-10T14:10:00 --until 2026-12-10T14:20:00 backend
 ```
 
 **Verify containers are responding from inside the VM:**
-```
+```bash
 sudo docker exec nginx curl -s http://frontend:5173
 sudo docker exec nginx curl -s http://backend:8000/api/health/
 ```
 
 **Re-running the deploy script** (remove old files from the VM first):
-```
+```bash
 rm deploy.sh .env
 ```
 Then re-upload and run `bash deploy.sh` again. Port conflicts from the previous run are handled automatically. The script tears down existing containers before rebuilding.
 
 **Manual container teardown** (if you need to stop containers outside of a full re-deploy):
-```
+```bash
 cd v2_benchmarking/
 sudo docker compose down
 ```
