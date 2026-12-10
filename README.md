@@ -28,7 +28,7 @@ Bash scripts for setting up a Linux VM into a fully running instance of the Cogn
 
 The script will:
 - Install Git and Docker (if not already present)
-- Clone the app repo and pull the latest changes
+- Clone the app repo and pull the latest changes (leaving out `docs/` and old file versions; see "The App Repository on the VM" below)
 - Download model files and credentials from the GCS bucket and copy them into the repo
 - Generate project-level `.env` files
 - Obtain SSL certificates via Certbot
@@ -57,7 +57,7 @@ chat_app_deployment/
  │   ├── docker_utils/            # 1) Stop existing containers & install Docker if missing
  │   │   ├── reset_docker.sh      #    Tears down running containers, prunes dangling resources
  │   │   └── install_docker.sh    #    Installs Docker Engine + Compose plugin (v2)
- │   ├── download_files.sh        # 2) Clone/pull app repo; download models & keys from GCS bucket
+ │   ├── download_files.sh        # 2) Clone/pull app repo (no docs/); download models & keys from GCS bucket
  │   ├── project_env.sh           # 3) Write per-service .env files (root, frontend, backend)
 +│   ├── get_certs.sh             # 4) Request initial SSL certificates via Certbot/nginx
  │   ├── launch_containers.sh     # 5) Launch Docker in headless mode
@@ -154,8 +154,38 @@ By default, all versions of the project need at least a basic key (without any s
 
 Google has two speech-to-text APIs, and only v2 needs a role: the `Cloud Speech Client` role (`roles/speech.client`) on the project. Greek always uses v1. English and German use whichever API the app's `STT_LONG_API` setting picks (`backend/chat_app/websocket/harnesses/languages.py`). When it picks v2, `GOOGLE_KEY_FILE` must name a key whose service account has that role, or English and German chats won't recognize any speech.
 
-The app repository's `docs/system-details/technical-overview.md` (in the branch you deploy) lists which API each language uses, and where Google processes its speech.
+The app repository's `docs/system-details/technical-overview.md` (in the branch you deploy, on GitHub; the VM's copy leaves out `docs/`) lists which API each language uses, and where Google processes its speech.
 
+
+<hr><br>
+</details>
+
+
+<!-- -------------------------------------------------------------------------------- -->
+<!-- The App Repository on the VM (a blobless clone without docs/)                    -->
+<!-- -------------------------------------------------------------------------------- -->
+<details closed><summary>The App Repository on the VM</summary>
+
+`download_files.sh` keeps the VM's copy of `v2_benchmarking` small:
+
+- It is a blobless clone: git downloads the commit history, but no old versions of files. Each deploy downloads only the files it checks out.
+- It leaves out the `docs/` folder (a sparse checkout), so the screenshots in the docs never reach the VM. Nothing the app runs reads `docs/`, and the Docker builds only see `backend/`, `frontend/`, and `nginx/`.
+
+A VM whose copy is still a full clone (every version of every file, over 100 MB) gets a fresh blobless `.git` once, on its next deploy. Files git doesn't track stay where they are: the `.env` files, the Google key, the models, the seed data, and `backend/media/`.
+
+### How to check it on the VM
+```bash
+cd ~/v2_benchmarking
+git config --get remote.origin.promisor   # true
+git sparse-checkout list                  # /* and !/docs/
+du -sh .git                               # a few MB
+```
+
+### How to see `docs/` on the VM anyway
+```bash
+git -C ~/v2_benchmarking sparse-checkout disable
+```
+The next deploy leaves it out again.
 
 <hr><br>
 </details>

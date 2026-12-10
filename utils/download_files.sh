@@ -1,7 +1,7 @@
 # ================================================================================
 # Clone/Update Repo & Download deployment files from GCS Bucket
 # ================================================================================
-# a) Clones/updates the target repository/branch for the main app.
+# a) Clones/updates the target repository/branch for the main app (a blobless clone, without docs/).
 # b) Downloads any missing files required for deployment from the GCS bucket & 
 #    copies those files into their correct places within the app repository.
 echo -e "${PROG_HR_1}"
@@ -22,6 +22,19 @@ if [ -d "$APP_DIR" ]; then
     cd "$APP_DIR"
     echo -e "cd'ed into ${APP_DIR}; new current working directory: $(pwd)"
 
+    # One time: swap an older full clone's history for a blobless one (files on disk stay as they are)
+    if [ "$(git config --get --default false remote.origin.promisor)" != "true" ]; then
+        echo -e "${INFO_T2}Replacing the full clone's history with a blobless clone (one time)... ${RESET}"
+        rm -rf "$APP_DIR.blobless" docs
+        git clone --filter=blob:none --no-checkout --branch "$REPO_BRANCH" "$REPO_URL" "$APP_DIR.blobless"
+        rm -rf .git
+        mv "$APP_DIR.blobless/.git" .git
+        rmdir "$APP_DIR.blobless"
+    fi
+
+    # Leave docs/ out of the checkout (its screenshots are for GitHub; nothing on the VM reads it)
+    git sparse-checkout set --no-cone '/*' '!/docs/'
+
     # Fetch the selected branch explicitly so older --single-branch clones can see it
     git fetch origin "$REPO_BRANCH"
 
@@ -29,9 +42,10 @@ if [ -d "$APP_DIR" ]; then
     git switch --detach --force FETCH_HEAD
 
 else
-    # If it doesn't exist at all yet, clone it
+    # If it doesn't exist at all yet, clone it without old file versions, and leave docs/ out of the checkout
     echo -e "${INFO_T2}Cloning repo: ${INFO_T0}${GITHUB_USER}/${REPO_NAME}/${REPO_BRANCH} ${RESET}"
-    git clone --branch "$REPO_BRANCH" "$REPO_URL" "$APP_DIR"
+    git clone --filter=blob:none --no-checkout --branch "$REPO_BRANCH" "$REPO_URL" "$APP_DIR"
+    git -C "$APP_DIR" sparse-checkout set --no-cone '/*' '!/docs/'
 
     # Deployment checkouts should never run from a local tracking branch
     git -C "$APP_DIR" switch --detach "origin/$REPO_BRANCH"
